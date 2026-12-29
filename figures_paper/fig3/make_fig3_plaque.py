@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Figure 3 (plaque panels) — the salient space carries the plaque-proximal response.
 
-  a  CODEX: held-out predicted plaque proximity vs distance from the plaque (z, s, protein)
-  b  STARmap: the same (z, s, scVI), anatomy controlled
-  c  CODEX: distance rho on real plaques (dots = donors) vs shifted plaques (band)
-  d  STARmap: the same (anatomy controlled; dots = seeds; band = shifted, seed 0)
+  a  human (CODEX): held-out predicted plaque proximity vs distance from the plaque (z, s; scVI does not
+     apply to protein intensities)
+  b  mouse (STARmap): the same (z, s, scVI), anatomy controlled
+  c  human: distance rho on real plaques (dots = donors) vs shifted plaques (band)
+  d  mouse: the same (anatomy controlled; dots = seeds; band = shifted, seed 0)
+  Raw protein / expression baselines are not shown.
   e  seed robustness: s - z per donor x cell type x seed (CODEX) and cell type x seed (STARmap)
   f  arm swap: Ctl-3's plaque gradient in z and s when Ctl-3 is reference vs condition arm
   g  features on the part of s's plaque axis that z does not carry (microglia)
@@ -89,7 +91,6 @@ def profile_panel(ax, scores, dist, mask, edges, labels, xlabel, title):
     for k, v in scores.items():
         mu = np.array([np.nanmean(v[mask & (b == i)]) for i in xs])
         se = np.array([np.nanstd(v[mask & (b == i)]) / np.sqrt((mask & (b == i)).sum()) for i in xs])
-        ax.fill_between(xs, mu - 1.96 * se, mu + 1.96 * se, color=REPC[k], alpha=0.25, lw=0)
         ax.plot(xs, mu, color=REPC[k], lw=1.2, marker='o', ms=2.5, label=REPL[k])
     ax.axhline(0, color=ps.NEUTRAL['mid'], lw=0.5)
     ax.set_xticks(xs); ax.set_xticklabels(labels); ax.set_xlabel(xlabel)
@@ -103,11 +104,11 @@ don = o.donor_id.astype(str).to_numpy(); ct = o.cell_type.astype(str).to_numpy()
 dist = np.load(CP / 'cell_dist_any_abeta_um.npy'); dl = np.log1p(np.minimum(dist, 150))
 use = (o.condition.astype(str).to_numpy() == 'disease') & (o.region.to_numpy() == 'GM')
 g = (o.donor_id.astype(str) + '|' + o.cell_type.astype(str)).to_numpy()
-XA = {'z': np.load(MD / 'background.npy'), 's': np.load(MD / 'salient.npy'), 'protein': np.asarray(a.X)}
+XA = {'z': np.load(MD / 'background.npy'), 's': np.load(MD / 'salient.npy')}
 scA = {k: heldout_score(centre(v, g), dl, ct, don, use) for k, v in XA.items()}
 EA = [0, 10, 20, 40, 60, 100, np.inf]; LA = ['0–10', '10–20', '20–40', '40–60', '60–100', '>100']
-fig, ax = plt.subplots(figsize=(60 * ps.MM, 44 * ps.MM))
-profile_panel(ax, scA, dist, use, EA, LA, 'Distance to nearest Aβ plaque (µm)', 'CODEX, 4 AD donors (grey matter)')
+fig, ax = plt.subplots(figsize=(97 * ps.MM, 56 * ps.MM))
+profile_panel(ax, scA, dist, use, EA, LA, 'Distance to nearest Aβ plaque (µm)', 'Human AD: CODEX, 4 donors (grey matter)')
 ps.panel_label(ax, 'a', x=-0.3, y=1.04); ps.save(fig, HERE / 'fig3a_codex_radial_profile'); plt.close(fig)
 src['a'] = pd.DataFrame({'donor': don[use], 'cell_type': ct[use], 'dist_um': dist[use], **{f'{k}_score': v[use] for k, v in scA.items()}})
 
@@ -125,8 +126,8 @@ useb = np.isin(slb, ['disease_r1', 'disease_r2']) & np.isfinite(dlb)
 XB = {'z': np.load(MDs / 'background.npy'), 's': np.load(MDs / 'salient.npy'), 'scVI32': np.load(SP / 'scvi32.npy')}
 scB = {k: heldout_score(centre(v, gb), dlb, maj, slb, useb) for k, v in XB.items()}
 EB = np.array([-0.5, 1e-9, 1, 2, 4, 8, np.inf]) * SPC; LB = ['Aβ cell', '≤1', '1–2', '2–4', '4–8', '>8']
-fig, ax = plt.subplots(figsize=(60 * ps.MM, 44 * ps.MM))
-profile_panel(ax, scB, dsb, useb, EB, LB, 'Distance to nearest Aβ cell (cell spacings)', 'STARmap, 2 AD slices')
+fig, ax = plt.subplots(figsize=(97 * ps.MM, 56 * ps.MM))
+profile_panel(ax, scB, dsb, useb, EB, LB, 'Distance to nearest Aβ cell (cell spacings)', 'Mouse AD: STARmap, 2 slices')
 ps.panel_label(ax, 'b', x=-0.3, y=1.04); ps.save(fig, HERE / 'fig3b_starmap_radial_profile'); plt.close(fig)
 src['b'] = pd.DataFrame({'slice': slb[useb], 'major_type': maj[useb], 'dist_units': dsb[useb], **{f'{k}_score': v[useb] for k, v in scB.items()}})
 
@@ -146,28 +147,28 @@ def real_vs_null(ax, real, null, types, reps, xlabels):
     ax.set_ylabel('Distance-to-plaque ρ\n(held-out)')
     for rp in reps: ax.plot([], [], color=REPC[rp], lw=1.2, marker='o', ms=2.5, label=REPL[rp])
     ax.add_patch(plt.Rectangle((0, 0), 0, 0, color=ps.NEUTRAL['light'], label='Shifted plaques'))
-    ax.legend(loc='upper left', ncol=len(reps) + 1, handlelength=1.2, columnspacing=0.8, bbox_to_anchor=(0, 1.16))
+    ax.legend(loc='lower left', ncol=len(reps) + 1, handlelength=1.2, columnspacing=0.8, bbox_to_anchor=(0, 1.0), borderaxespad=0.2)
 
 N = pd.read_csv(CP / 'radial_null_all7_no_oligo.csv')
-fig, ax = plt.subplots(figsize=(60 * ps.MM, 42 * ps.MM))
+fig, ax = plt.subplots(figsize=(80 * ps.MM, 54 * ps.MM))
 TY = ['Neuron', 'Astrocyte', 'Microglia']
-real_vs_null(ax, N[N.kind == 'real'], N[N.kind == 'shifted'].groupby(['cell_type', 'rep', 'it']).rho.mean().reset_index(), TY, ['z', 's', 'protein'], TY)
-ax.set_title('CODEX (4 AD donors)', pad=12); ps.panel_label(ax, 'c', x=-0.3, y=1.12)
+real_vs_null(ax, N[N.kind == 'real'], N[N.kind == 'shifted'].groupby(['cell_type', 'rep', 'it']).rho.mean().reset_index(), TY, ['z', 's'], TY)
+ax.set_title('Human AD: CODEX, 4 donors', pad=14); ps.panel_label(ax, 'c', x=-0.3, y=1.12)
 ps.save(fig, HERE / 'fig3c_codex_real_vs_shifted'); plt.close(fig); src['c'] = N
 
 NS = pd.read_csv(SP / 'starmap_null_scvi.csv')
 seeds = pd.concat([pd.read_csv(SP / f).assign(seed=s) for s, f in [(0, 'starmap_null_scvi.csv'), (1, 'starmap_null_scvi_seed1.csv'), (2, 'starmap_null_scvi_seed2.csv')]])
 TYS = ['Neuron', 'Astrocyte', 'Oligodendrocyte', 'Microglia', 'Vascular']
-fig, ax = plt.subplots(figsize=(88 * ps.MM, 42 * ps.MM))
-real_vs_null(ax, seeds[seeds.kind == 'real'], NS[NS.kind == 'shifted'], TYS, ['z', 's', 'scVI32', 'expr HVG500'], ['Neuron', 'Astro.', 'Oligo.', 'Microglia', 'Vascular'])
-ax.set_title('STARmap (2 AD slices, anatomy controlled)', pad=12); ps.panel_label(ax, 'd', x=-0.2, y=1.12)
+fig, ax = plt.subplots(figsize=(118 * ps.MM, 54 * ps.MM))
+real_vs_null(ax, seeds[seeds.kind == 'real'], NS[NS.kind == 'shifted'], TYS, ['z', 's', 'scVI32'], ['Neuron', 'Astro.', 'Oligo.', 'Microglia', 'Vascular'])
+ax.set_title('Mouse AD: STARmap, 2 slices (anatomy controlled)', pad=14); ps.panel_label(ax, 'd', x=-0.2, y=1.12)
 ps.save(fig, HERE / 'fig3d_starmap_real_vs_shifted'); plt.close(fig); src['d'] = seeds
 
 # ---------------- e: seed robustness s - z ----------------
 C = pd.concat([pd.read_csv(CP / f).assign(seed=s) for s, f in [(0, 'radial_generic_all7_no_oligo.csv'), (1, 'radial_generic_all7_no_oligo_seed1.csv'), (2, 'radial_generic_all7_no_oligo_seed2.csv')]])
 Cd = C.pivot_table(index=['cell_type', 'donor', 'seed'], columns='rep', values='rho_half').reset_index(); Cd['d'] = Cd.s - Cd.z
 Sd = seeds[seeds.kind == 'real'].pivot_table(index=['cell_type', 'seed'], columns='rep', values='rho').reset_index(); Sd['d'] = Sd.s - Sd.z
-fig, ax = plt.subplots(figsize=(52 * ps.MM, 42 * ps.MM))
+fig, ax = plt.subplots(figsize=(84 * ps.MM, 52 * ps.MM))
 rng = np.random.default_rng(0)
 for i, (lab, D) in enumerate([('CODEX', Cd), ('STARmap', Sd)]):
     v = D.d.to_numpy(); x = i + rng.uniform(-0.18, 0.18, len(v))
@@ -183,7 +184,7 @@ src['e'] = pd.concat([Cd.assign(dataset='CODEX'), Sd.assign(dataset='STARmap')])
 F0 = pd.read_csv(CP / 'radial_generic_all7_no_oligo_allarms.csv'); F0 = F0[F0.donor == 'Ctl-3'].assign(arm='Reference\n(AD fit)')
 F2 = pd.read_csv(CP / 'radial_generic_ctl3VsCtl14.csv').assign(arm='Condition\n(Ctl-3 vs Ctl-1,4)')
 FF = pd.concat([F0, F2]); FF = FF[FF.rep.isin(['z', 's'])]
-fig, ax = plt.subplots(figsize=(48 * ps.MM, 42 * ps.MM))
+fig, ax = plt.subplots(figsize=(77 * ps.MM, 52 * ps.MM))
 for i, arm in enumerate(FF.arm.unique()):
     for j, rp in enumerate(['z', 's']):
         v = FF[(FF.arm == arm) & (FF.rep == rp)].rho_half.to_numpy()
@@ -192,21 +193,22 @@ for i, arm in enumerate(FF.arm.unique()):
         ax.scatter(np.full(len(v), x), v, s=4, color=ps.INK, lw=0, zorder=3)
 ax.set_xticks([0, 1]); ax.set_xticklabels(FF.arm.unique()); ax.set_ylabel('Ctl-3 plaque ρ (half-slice)')
 from matplotlib.patches import Patch
-ax.legend(handles=[Patch(color=Z, label='z'), Patch(color=S, label='s')], loc='upper left', ncol=2, bbox_to_anchor=(0, 1.15), handlelength=1)
-ax.set_title('Amyloid-positive control', pad=12); ps.panel_label(ax, 'f', x=-0.38, y=1.12)
+ax.legend(handles=[Patch(color=Z, label='z'), Patch(color=S, label='s')], loc='lower left', ncol=2, bbox_to_anchor=(0, 1.0), borderaxespad=0.2, handlelength=1)
+ax.set_title('Amyloid-positive control', pad=14); ps.panel_label(ax, 'f', x=-0.38, y=1.12)
 ps.save(fig, HERE / 'fig3f_arm_swap'); plt.close(fig); src['f'] = FF
 
 # ---------------- g: s beyond z (microglia) ----------------
-fig, axs = plt.subplots(1, 2, figsize=(80 * ps.MM, 42 * ps.MM))
+fig, axs = plt.subplots(1, 2, figsize=(100 * ps.MM, 52 * ps.MM))
 for ax, (lab, f) in zip(axs, [('CODEX microglia', 's_beyond_z_codex.csv'), ('STARmap microglia', 's_beyond_z_starmap.csv')]):
-    B = pd.read_csv(SP / f); B = B[B.cell_type == 'Microglia'].sort_values('rho_s_beyond_z').head(6)[::-1]
+    B = pd.read_csv(SP / f); B = B[B.cell_type == 'Microglia']
+    B = B.assign(both=B.rho_s_axis + B.rho_z_axis).sort_values('both').head(6)[::-1]   # top 6 by the mean of the two axes
     y = np.arange(len(B))
-    ax.barh(y + 0.18, -B.rho_s_beyond_z, height=0.34, color=S, lw=0, label='s beyond z')
-    ax.barh(y - 0.18, -B.rho_z_axis, height=0.34, color=Z, lw=0, label='z axis')
+    ax.barh(y + 0.18, -B.rho_s_axis, height=0.34, color=S, lw=0, label='s')
+    ax.barh(y - 0.18, -B.rho_z_axis, height=0.34, color=Z, lw=0, label='z')
     ax.set_yticks(y); ax.set_yticklabels(B.feature); ax.axvline(0, color=ps.NEUTRAL['mid'], lw=0.5)
     ax.set_xlabel('Correlation with\nplaque proximity'); ax.set_title(lab, pad=2)
 plt.tight_layout(w_pad=1.5); axs[1].legend(*axs[0].get_legend_handles_labels(), loc='lower right', handlelength=1)
-ps.panel_label(axs[0], 'g', x=-0.45, y=1.04); ps.save(fig, HERE / 'fig3g_s_beyond_z'); plt.close(fig)
+ps.panel_label(axs[0], 'u', x=-0.45, y=1.04); ps.panel_label(axs[1], 'v', x=-0.45, y=1.04); ps.save(fig, HERE / 'fig3g_s_beyond_z'); plt.close(fig)
 
 for k, v in src.items(): v.to_csv(HERE / f'fig3{k}_plaque_source_data.csv.gz', index=False, compression='gzip')
 bad = []

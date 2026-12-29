@@ -108,12 +108,12 @@ ps.panel_label(ax, 'e', x=-0.13); save(fig, 'fib_e_region_pairs')
 
 # ---------------- f decoded niche alignment
 S = pd.read_csv(Z / 'he_region/region_pairs_spatial.csv'); S['first'] = S.pair.str.split(' vs ').str[0]
-fig, ax = plt.subplots(figsize=(46 * MM, 42 * MM))
+fig, ax = plt.subplots(figsize=(72 * MM, 42 * MM))
 for r in order:
     t = S[S['first'] == r]; ax.scatter(t.align_bg, t.align_cond, s=6, c=LES.get(r, ps.NEUTRAL['dark']), lw=0, label=NICE[r])
 ax.plot([0, 1], [0, 1], color=ps.NEUTRAL['mid'], lw=0.5, ls=':'); ax.set_xlim(0, 1.02); ax.set_ylim(0, 1.02)
 ax.set_xlabel('decoder with z only, D([z,0])'); ax.set_ylabel('decoder with s, D([z,s])')
-ax.legend(loc='lower right', fontsize=5.6, handletextpad=0.1, borderaxespad=0, markerscale=0.8, labelspacing=0.2)
+ax.legend(loc='upper left', bbox_to_anchor=(1.03, 1.0), fontsize=5.6, handletextpad=0.1, borderaxespad=0, markerscale=0.8, labelspacing=0.3)
 ax.set_title(f'niche difference reproduced\n(r with observed; above line {(S.align_cond > S.align_bg).sum()}/{len(S)})', pad=2)
 ps.panel_label(ax, 'f', x=-0.3); save(fig, 'fib_f_niche_alignment')
 
@@ -177,11 +177,18 @@ fig, ax = plt.subplots(figsize=(52 * MM, 44 * MM))
 ax.scatter(g.rho_proximity, g.rho_s_axis, s=3, c=ps.NEUTRAL['mid'], lw=0, rasterized=True)
 hi = pd.concat([g.nlargest(6, 'rho_s_axis'), g.nsmallest(5, 'rho_s_axis')])
 ax.scatter(hi.rho_proximity, hi.rho_s_axis, s=6, c=CS, lw=0)
-ys = []
-for _, q in hi.sort_values('rho_s_axis').iterrows():   # simple vertical de-overlap of labels
-    y = q.rho_s_axis
-    while any(abs(y - y0) < 0.045 and abs(q.rho_proximity - x0) < 0.035 for x0, y0 in ys): y += 0.045
-    ys.append((q.rho_proximity, y)); ax.text(q.rho_proximity + 0.003, y, q.gene, fontsize=5.6, va='center')
+ys = []   # vertical de-overlap, pushed towards the centre so labels stay inside the axes
+for top, part in [(True, hi[hi.rho_s_axis > 0].sort_values('rho_s_axis', ascending=False)),
+                  (False, hi[hi.rho_s_axis <= 0].sort_values('rho_s_axis'))]:
+    for _, q in part.iterrows():
+        y, left = q.rho_s_axis, q.rho_proximity < 0
+        while any(abs(y - y0) < 0.075 and l0 == left and abs(q.rho_proximity - x0) < 0.06 for x0, y0, l0 in ys):
+            y += -0.075 if top else 0.075
+        ys.append((q.rho_proximity, y, left))
+        tx = q.rho_proximity + (-0.004 if left else 0.004)
+        ax.text(tx, y, q.gene, fontsize=5.6, va='center', ha='right' if left else 'left')
+        if abs(y - q.rho_s_axis) > 0.03:
+            ax.plot([q.rho_proximity, tx], [q.rho_s_axis, y], color=ps.NEUTRAL['mid'], lw=0.3)
 ax.axhline(0, color=ps.NEUTRAL['mid'], lw=0.4, ls=':'); ax.axvline(0, color=ps.NEUTRAL['mid'], lw=0.4, ls=':')
 ax.set_xlabel('ρ gene vs proximity to focus'); ax.set_ylabel('ρ gene vs s axis')
 ax.set_title(f'Alveolar FBs → focus: genes\n(r over genes = {np.corrcoef(g.rho_s_axis, g.rho_proximity)[0, 1]:.2f})', pad=2)
@@ -220,18 +227,4 @@ for L, k, by in [('m', 'z', 'lineage'), ('n', 's', 'lineage'), ('o', 'z', 'regio
 bad = [n for n in made if not ps.check_fonts(OUT / f'{n}.svg')[0]]
 print('panels', len(made), '| fonts below minimum:', bad)
 
-# ---------------- full page preview
-rows = [['fib_a_tissue_he', 'fib_b_tissue_lineage', 'fib_c_tissue_afb_s', 'fib_d_tissue_afb_z'],
-        ['fib_e_region_pairs', 'fib_f_niche_alignment', 'fib_g_distance_supervised'],
-        ['fib_h_distance_unsupervised', 'fib_i_profiles', 'fib_j_robustness'],
-        ['fib_k_genes', 'fib_l_shift'],
-        ['fib_m_umap_z_lineage', 'fib_n_umap_s_lineage', 'fib_o_umap_z_region', 'fib_p_umap_s_region']]
-ims = [[Image.open(OUT / f'{n}.png').convert('RGB') for n in r] for r in rows]
-sc = 0.35; ims = [[im.resize((int(im.width * sc), int(im.height * sc)), Image.LANCZOS) for im in r] for r in ims]
-W = max(sum(im.width for im in r) + 30 * (len(r) - 1) for r in ims); Hh = sum(max(im.height for im in r) for r in ims) + 30 * (len(ims) - 1)
-page = Image.new('RGB', (W + 40, Hh + 40), 'white'); y = 20
-for r in ims:
-    x = 20
-    for im in r: page.paste(im, (x, y)); x += im.width + 30
-    y += max(im.height for im in r) + 30
-page.save(OUT / 'Fibrosis_lesion_gradient_full.png'); print('full page', page.size)
+# the page is assembled by figures_paper/compose_svg_pages.py fig5 (panel letters and rows: paper_panels.py)

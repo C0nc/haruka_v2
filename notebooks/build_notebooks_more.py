@@ -1,10 +1,10 @@
-"""Notebook specs for Fig. 2 (benchmark), Fig. 3 (AD plaque), exercise and PEtracer; imported by build_notebooks.py."""
+"""Notebook specs for Fig. 1 (benchmark), Fig. 2 (AD plaque), Fig. 3 (exercise) and Fig. 4 (PEtracer); imported by build_notebooks.py."""
 NOTEBOOKS = {}
 
 # ---------------------------------------------------------------- exercise
 FIT_EX = f'haruka_exercise/results_w10_s100/exercise_old_full/haruka_shared_full_niche_compgated_decoderbatch8_batchmode-decoder_only_seed0'
-NOTEBOOKS['04_exercise'] = dict(
-    title='Exercise rejuvenation (aged mouse brain MERFISH): s carries the clock shift, z does not',
+NOTEBOOKS['03_fig3_exercise'] = dict(
+    title='Fig. 3: exercise rejuvenation (aged mouse brain MERFISH): s carries the clock shift, z does not',
     intro="""Old control (4 mice) vs old exercise (4 mice), 594,896 cells x 300 genes (Sun et al. aging/exercise atlas).
 Ground truth: the published Spatial Aging Clock applied to observed expression (never seen by Haruka).
 Out-of-fold ridge predictions of clock age from z or from s (train 3+3 mice, predict the held-out pair) per
@@ -26,19 +26,19 @@ run(f'{PY} bench_exercise/run_clock_exercise.py', 'analysis', log='bench_exercis
 run(f'{PY} make_exercise_clock_shift.py', 'figure', cwd=E)
 run(f'{PY} intra_vascular.py', 'analysis', cwd=E)
 run(f'{PY} make_intra_panel.py', 'figure', cwd=E)
-run(f'{PY} make_exercise_blocks.py', 'figure', cwd=E)
-run(f'{PY} ../compose_montage.py exercise_clock && {PY} ../compose_montage.py exercise_blocks', 'figure', cwd=E)"""),
+run(f'{PY} make_exercise_blocks.py', 'figure', cwd=E)"""),
         ('code', """import pandas as pd
 d = pd.read_csv(E / 'exercise_clock_shift_by_celltype_region.csv')
 print('r(observed, z) = %.2f   r(observed, s) = %.2f' % (d.observed.corr(d.z), d.observed.corr(d.s)))"""),
     ],
-    figures=['figures_paper/exercise/Exercise_clock_shift_full.png', 'figures_paper/exercise/Exercise_blocks_full.png'],
+    pages=['Fig3_exercise'],
+    panel_note='`make_exercise_blocks.py` also writes `exb_g`, `exb_h`, `exb_j`, `exb_k` and `exb_l`, which are not in the figure.',
 )
 
 # ---------------------------------------------------------------- PEtracer
 P = 'bench_petracer_lineage'
-NOTEBOOKS['05_petracer'] = dict(
-    title='PEtracer lineage tracing (M2-1): s recovers tumour clones the model never saw',
+NOTEBOOKS['04_fig4_petracer'] = dict(
+    title='Fig. 4: PEtracer lineage tracing (M2-1): s recovers tumour clones the model never saw',
     intro="""Control = the section's non-tumour cells, condition = malignant cells inside tumours (halo cells are
 neighbour-only). Lineage (clone, subclade, fitness from the PEtracer barcode trees) is never given to the model.
 Held-out clone classification (multinomial logistic, GroupKFold over 150 um spatial blocks), balanced accuracy:
@@ -59,17 +59,16 @@ run(f'{{PY}} fit_scvi.py', 'baseline', cwd=H / '{P}/m2_lineage', log='scvi.log')
         ('md', '## 3 Lineage tests T1-T5 (z vs s vs scVI)'),
         ('code', f"""run(f'{{PY}} {P}/m2_lineage/lineage_test.py', 'analysis', log='{P}/m2_lineage/lineage_test.out')
 import pandas as pd; pd.read_csv(H / '{P}/m2_lineage/lineage_test_summary.csv').round(3)"""),
-        ('md', '## 4 Panels and the page'),
+        ('md', '## 4 Panels'),
         ('code', """T = H / 'figures_paper/petracer'
-run(f'{PY} make_petracer_figure.py', 'figure', cwd=T)
-run(f'{PY} ../compose_montage.py petracer', 'figure', cwd=T)"""),
+run(f'{PY} make_petracer_figure.py', 'figure', cwd=T)"""),
     ],
-    figures=['figures_paper/petracer/PEtracer_full.png'],
+    pages=['Fig4_PEtracer'],
 )
 
 # ---------------------------------------------------------------- Fig. 2 benchmark
-NOTEBOOKS['02_fig2_benchmark'] = dict(
-    title='Fig. 2: benchmark on paired mouse-brain simulations with planted ground truth',
+NOTEBOOKS['01_fig1_benchmark'] = dict(
+    title='Fig. 1c-g: benchmark on paired mouse-brain simulations with planted ground truth',
     intro="""Five coronal sections (A8, A9, B17, B3, B5) each paired with a copy carrying three planted salient domains
 (composition shifts) in the disease arm. Readout identical for every method: 3-hop CellCharter aggregation of the saved
 embedding, raw KMeans with k = number of planted classes. Means over 5 sections (background / salient ARI):
@@ -108,20 +107,21 @@ run(f'{PY} summarize_composition_gated_lambda_sweep.py --base . --lambdas 10 25 
 # per-section haruka/cinema result jsons are listed in results_cross_section/summary/per_section_metrics.csv (result_json)
 run(f'{PY} summarize_all_cross_section_methods.py', 'analysis', cwd=B)
 run(f'{PY} build_lambda25_comparison.py', 'analysis', cwd=B)"""),
-        ('md', '## 4 Figure: per-section table, B5 maps cache (recomputed only if missing), panels'),
+        ('md', '## 4 Per-section table, B5 maps cache (recomputed only if missing), panels'),
         ('code', """run(f'{PY} figures_paper/fig2_benchmark_stats.py', 'figure')
 run(f'{PY} figures_paper/fig2_benchmark_maps.py --section B5', 'figure')
 run(f'{PY} figures_paper/fig2/make_fig2.py', 'figure')
 import pandas as pd
 d = pd.read_csv(H / 'figures_paper/fig2_benchmark_per_section.csv'); d.groupby('method')[['bg', 'sal', 'balanced']].mean().round(3).sort_values('balanced', ascending=False)"""),
     ],
-    figures=['figures_paper/fig2/fig2_composite.png'],
+    pages=['Fig1_benchmark'],
+    panel_note='Fig. 1a,b (model schematic) is drawn by hand and has no script.',
 )
 
 # ---------------------------------------------------------------- Fig. 3 AD plaque
 SEP = 'results_real_compgated_lambda10_samplebatch_sepheads'
-NOTEBOOKS['03_fig3_ad_plaque'] = dict(
-    title='Fig. 3 and Extended Data Figs 3-4: s captures the plaque-associated microglial niche (STARmap + CODEX)',
+NOTEBOOKS['02_fig2_ad_plaque'] = dict(
+    title='Fig. 2 and its Extended Data page: s captures the plaque-associated microglial niche (STARmap + CODEX)',
     intro="""Mouse AD STARmap (2,766 genes; 13-month control vs disease) and human AD CODEX whole slices (34 proteins;
 4 AD vs 3 control donors). Amyloid plaques are never given to the model; all readouts use disease-arm cells.
 Held-out prediction of plaque proximity is stronger from s than from z or scVI near plaques; over 3 training seeds
@@ -129,7 +129,8 @@ rho(s) > rho(z) in 35/36 CODEX and 13/15 STARmap comparisons. The salient compos
 reproduces the observed microglia enrichment toward plaques that the background prediction D([z,0]) misses, and the
 s microglia axis separates DAM (Cst7, Apoe) from homeostatic (P2ry12) microglia. The plaque axis is conserved
 across species (20 microglial protein-ortholog pairs: rho = +0.47 gradient, +0.54 s loading). Controls: spatially
-shifted plaques, a control-vs-control arm swap (Ctl-3 relabelled as disease) and s-beyond-z tests (ED Fig. 3).""",
+shifted plaques (Fig. 2r,s), and on the Extended Data page 3 training seeds and a control-vs-control arm swap (Ctl-3
+relabelled as disease). Fig. 2u,v compare the correlation of each microglial marker with plaque proximity along the s and z axes.""",
     steps=[
         ('md', '## 1 Data'),
         ('code', """run(f'{PY} bench_real_discovery/prepare_studies.py ad', 'data')                     # STARmap -> bench_real_discovery/data/ad.h5ad
@@ -164,11 +165,11 @@ run(f'{{PY}} s_beyond_z.py starmap && {{PY}} s_beyond_z.py codex', 'analysis', c
 run(f'{{PY}} bench_real_discovery/cc_shift_info/check_cf_proportion.py starmap && {{PY}} bench_real_discovery/cc_shift_info/check_cf_proportion.py codex', 'analysis')
 run(f'{{PY}} marker_axes.py starmap && {{PY}} marker_axes.py codex && {{PY}} compare_species.py', 'analysis', cwd=PS / 'cross_species')
 run(f'{{PY}} bench_real_discovery/analyze_domain_celltype_enrichment.py --data bench_real_discovery/data/ad.h5ad --cc-dir {SEP}/ad/haruka_z_s_cellcharter_cc3_condition_only --out-dir final_results_nb/starmap_ad/biology/domain_annotation --sample-key slice_id --cell-type-key cell_type --seed 0', 'analysis')"""),
-        ('md', '## 5 Panels and pages (letters from `fig3_layout.py`)'),
+        ('md', '## 5 Panels'),
         ('code', """F3 = H / 'figures_paper/fig3'
 run(f'{PY} haruka_domain_plaque_stats.py', 'analysis', cwd=F3)
-for s in ['make_fig3_haruka_blocks.py', 'make_fig3_plaque.py', 'make_fig3_cf_proportion.py', 'make_fig3_markers.py', 'make_fig3_full.py']:
+for s in ['make_fig3_haruka_blocks.py', 'make_fig3_plaque.py', 'make_fig3_markers.py']:
     run(f'{PY} {s}', 'figure', cwd=F3)"""),
     ],
-    figures=['figures_paper/fig3/final/Fig3_full.png', 'figures_paper/fig3/final/EDFig3_full.png', 'figures_paper/fig3/final/EDFig4_full.png'],
+    pages=['Fig2_AD_plaque', 'Fig2_ED_AD_plaque'],
 )

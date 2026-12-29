@@ -31,7 +31,8 @@ import paperstyle as ps
 ps.setup()
 H = Path(f'{_HR}')
 SEQ = LinearSegmentedColormap.from_list('seq', ps.SEQUENTIAL[::-1]); DIV = LinearSegmentedColormap.from_list('div', ps.DIVERGING)
-SZ = 46 * ps.MM                                                   # each panel 46 x 46 mm; 4 per row = 184 mm
+SZ = 46 * ps.MM                                                   # UMAP panels 46 x 46 mm; 4 per row
+SZT = 72 * ps.MM                                                  # tissue maps: 3 per row fill the same width
 
 
 def centre(X, g):
@@ -52,8 +53,8 @@ def heldout_score(X, dl, types, gtest, mask):
     return out
 
 
-def panel(fname, letter, title, title_col=None):
-    fig, ax = plt.subplots(figsize=(SZ, SZ))
+def panel(fname, letter, title, title_col=None, size=SZ):
+    fig, ax = plt.subplots(figsize=(size, size))
     ax.set_xticks([]); ax.set_yticks([])
     for s_ in ax.spines.values(): s_.set_visible(False)
     ax.set_title(title, pad=2, color=title_col or ps.INK, fontweight='bold' if title_col else 'normal')
@@ -71,7 +72,7 @@ def finish(fig, ax, fname, sc=None, cbar=None, ticks=None, legend=None, spatial=
     else:
         ax.set_xlabel('UMAP 1', labelpad=1); ax.set_ylabel('UMAP 2', labelpad=1)
     if sc is not None:
-        cb = fig.colorbar(sc, ax=ax, orientation='horizontal', fraction=0.05, pad=0.04 if spatial else 0.1, aspect=25)
+        cb = fig.colorbar(sc, ax=ax, orientation='horizontal', fraction=0.05, pad=(0.2 if spatial else 0.1) * SZ / fig.get_size_inches()[1], aspect=25)   # same absolute gap at any panel size
         cb.outline.set_linewidth(.4); cb.set_label(cbar, labelpad=1)
         if ticks is not None: cb.set_ticks(ticks)
     if legend is not None:
@@ -108,12 +109,12 @@ def block(tag, L, Zr, Sr, major, dist, dist_lab, dist_cap, scoreZ, scoreS, xy, s
         sc = scatter(ax, emb[key], c=dcap, cmap=SEQ, vmin=0, vmax=dist_cap, order=o)
         finish(fig, ax, f'fig3_{tag}_u{3 + i}_{key}_umap_distance', sc, dist_lab)
     # ---- row 2: tissue ----
-    fig, ax = panel(None, letters[4], 'Cell type + plaques')
+    fig, ax = panel(None, letters[4], 'Cell type + plaques', size=SZT)
     scatter(ax, xy[sec], colors=col[sec], s=1.2, order=np.random.default_rng(0).permutation(sec.sum()))
     ax.scatter(plaques[:, 0], plaques[:, 1], s=plaque_ms, facecolors='none', edgecolors=ps.INK, lw=0.4)
     finish(fig, ax, f'fig3_{tag}_m1_tissue_celltype', spatial=True, bar=bar)
     for i, (key, scv) in enumerate([('z', scoreZ), ('s', scoreS)]):
-        fig, ax = panel(None, letters[5 + i], f'{key}: plaque-proximity score', ps.LATENT[key])
+        fig, ax = panel(None, letters[5 + i], f'{key}: plaque-proximity score', ps.LATENT[key], size=SZT)
         m = sec & np.isfinite(scv)
         ax.scatter(xy[sec & ~np.isfinite(scv), 0], xy[sec & ~np.isfinite(scv), 1], color=ps.NEUTRAL['light'], s=1.2, lw=0, rasterized=True)
         sc = scatter(ax, xy[m], c=scv[m], cmap=DIV, vmin=-2, vmax=2, s=1.2, order=np.argsort(scv[m]))

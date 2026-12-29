@@ -43,19 +43,18 @@ for ds, c in CFG.items():
     # ---------- bins ----------
     B = pd.read_csv(S / f'check_cf_C4_microglia_bins_{ds}.csv'); Bs = pd.read_csv(S / f'check_cf_C4_microglia_bins_by_sample_{ds}.csv')
     order = list(B.bin); x = np.arange(len(order))
-    fig, ax = plt.subplots(figsize=(62 * ps.MM, 46 * ps.MM))
+    fig, ax = plt.subplots(figsize=(84 * ps.MM, 46 * ps.MM))
     ax.fill_between(x, B.p_bg, B.p_full, color=ps.LATENT['s'], alpha=0.18, lw=0, label='Salient shift')
     for k in ['observed', 'p_bg', 'p_full']:
         ax.plot(x, B[k], color=COL[k], lw=1.1, marker='o', ms=2.6, label=LAB[k], zorder=3)
         for _, g in Bs.groupby('sample'):
             xi = np.array([order.index(b) for b in g.bin])
             ax.scatter(xi, g[k], s=4, color=COL[k], lw=0, alpha=0.55, zorder=2)
-    ax.axhline(Bs.reference_observed.iloc[0], color=ps.NEUTRAL['mid'], lw=0.7, ls='--')
-    ax.text(len(order) - 1, Bs.reference_observed.iloc[0], c['ref'], ha='right', va='bottom', fontsize=5.6, color=ps.NEUTRAL['dark'])
+    ax.axhline(Bs.reference_observed.iloc[0], color=ps.NEUTRAL['mid'], lw=0.7, ls='--', label=c['ref'])
     ax.set_xticks(x); ax.set_xticklabels(c['xt']); ax.set_xlabel(c['xl'])
     ax.set_ylabel('Microglia among\n20 nearest neighbours'); ax.set_ylim(bottom=0)
     ax.set_title(c['title'], pad=2)
-    ax.legend(loc='upper right', handlelength=1.4, borderaxespad=0.2, labelspacing=0.25)
+    ax.legend(loc='upper left', bbox_to_anchor=(1.02, 1.0), handlelength=1.4, borderaxespad=0, labelspacing=0.35)
     stem = f'fig3_cf_bins_{ds}'; ps.panel_label(ax, LET(stem), x=-0.32, y=1.04)
     ps.save(fig, HERE / stem); plt.close(fig); fonts(stem)
 

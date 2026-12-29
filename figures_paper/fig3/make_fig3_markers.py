@@ -51,7 +51,7 @@ for ax, k, lab in zip(axs, ['grad', 'load_s'], ['Plaque gradient', "Loading on s
     ax.set_xlabel('Human (CODEX protein)'); ax.set_ylabel('Mouse (STARmap RNA)')
     ax.set_title(f'{lab}\nρ = {r:+.2f}, p = {p:.3f}', pad=2)
 fig.text(0.5, 1.04, 'Microglia, 20 protein–ortholog pairs', ha='center', fontsize=6.5)
-fig.text(0.0, 1.04, 'q', fontsize=ps.PANEL_LABEL_PT, fontweight='bold'); plt.tight_layout(w_pad=1.5)
+fig.text(0.0, 1.04, 'q', fontsize=ps.PANEL_LABEL_PT, fontweight='bold', gid='panel_label'); plt.tight_layout(w_pad=1.5)
 ps.save(fig, HERE / 'fig3q_cross_species_microglia'); plt.close(fig); fonts('fig3q_cross_species_microglia')
 
 # ---------- r: heatmap ----------
@@ -68,7 +68,7 @@ for ax, t in zip(axs, ['Microglia', 'Astrocyte']):
     for sp_ in ax.spines.values(): sp_.set_visible(False)
 cb = fig.colorbar(im, ax=axs, fraction=0.04, pad=0.02); cb.set_label('Correlation with plaque proximity', labelpad=1)
 cb.set_ticks([-0.3, 0, 0.3]); cb.outline.set_linewidth(.4)
-fig.text(0.0, 1.0, 'r', fontsize=ps.PANEL_LABEL_PT, fontweight='bold')
+fig.text(0.0, 1.0, 'r', fontsize=ps.PANEL_LABEL_PT, fontweight='bold', gid='panel_label')
 ps.save(fig, HERE / 'fig3r_marker_heatmap'); plt.close(fig); fonts('fig3r_marker_heatmap')
 
 # ---------- s: STARmap programmes, z vs s ----------
@@ -77,7 +77,7 @@ PROG = {'DAM': ['Trem2', 'Tyrobp', 'Cst7', 'Apoe', 'Lpl', 'Cd9', 'Itgax', 'Spp1'
         'Homeostatic\nmicroglia': ['P2ry12', 'Tmem119', 'Cx3cr1', 'Sall1', 'Selplg', 'Csf1r'],
         'Disease-assoc.\nastrocyte': ['Gfap', 'Vim', 'Serpina3n', 'C4b', 'Cd44', 'Ctss', 'Osmr', 'Lcn2']}
 CT = {'DAM': 'Microglia', 'Homeostatic\nmicroglia': 'Microglia', 'Disease-assoc.\nastrocyte': 'Astrocyte'}
-fig, ax = plt.subplots(figsize=(58 * ps.MM, 44 * ps.MM)); rows = []
+fig, ax = plt.subplots(figsize=(74 * ps.MM, 52 * ps.MM)); rows = []
 for i, (p, g) in enumerate(PROG.items()):
     x = S[S.cell_type == CT[p]].set_index('feature'); g = [k for k in g if k in x.index]
     for j, k in enumerate(['load_z', 'load_s']):
@@ -135,6 +135,6 @@ for ax, (ds, E, lab, v, is_d) in zip(axs.ravel(), panels):
     cb = fig.colorbar(sc, ax=ax, orientation='horizontal', fraction=0.05, pad=0.03, aspect=20); cb.outline.set_linewidth(.4)
     if not is_d: cb.set_ticks([lo, hi]); cb.set_ticklabels(['low', 'high'])
 axs[0, 0].set_ylabel(f'STARmap microglia\ns UMAP (n = {mb.sum():,})'); axs[1, 0].set_ylabel(f'CODEX microglia, GM\ns UMAP (n = {ma.sum():,})')
-fig.text(0.0, 1.0, 't', fontsize=ps.PANEL_LABEL_PT, fontweight='bold'); plt.tight_layout(h_pad=1.0, w_pad=0.6)
+fig.text(0.0, 1.0, 't', fontsize=ps.PANEL_LABEL_PT, fontweight='bold', gid='panel_label'); plt.tight_layout(h_pad=1.0, w_pad=0.6)
 ps.save(fig, HERE / 'fig3t_s_umap_markers'); plt.close(fig); fonts('fig3t_s_umap_markers')
 print('done')

@@ -58,9 +58,10 @@ def leg(ax, items, **kw):
 E = np.load(DAT / 'example.npz', allow_pickle=True); xy = E['xy']; sec = str(E['section']); ctE = E['cell_type']
 Dx = np.load(NT / 'zpc2_interactions' / 'D_examples.npz', allow_pickle=True)
 assert str(Dx['section']) == sec, 'u/v examples must come from the example section'
+LET_HI, LET_LO = ps.paper_letter('kr_u_example_hi'), ps.paper_letter('kr_v_example_lo')   # letters of the two example panels in the paper
 def fov(ax, pad=60):
-    # dashed boxes marking the fields of view shown in panels u (high z-PC2) and v (low z-PC2)
-    for k, lab in [('hi', 'u'), ('lo', 'v')]:
+    # dashed boxes marking the fields of view of the two example nodules (high and low z-PC2)
+    for k, lab in [('hi', LET_HI), ('lo', LET_LO)]:
         X_ = Dx[f'{k}_xy']; lo_, hi_ = X_.min(0) - pad, X_.max(0) + pad; w_ = hi_ - lo_; c_ = ps.DELTA['down'] if k == 'hi' else ps.DELTA['up']
         sz = max(w_.max(), 400); cen_ = (lo_ + hi_) / 2
         ax.add_patch(plt.Rectangle(cen_ - sz / 2, sz, sz, fill=False, ec=c_, lw=1.0, zorder=6))
@@ -141,13 +142,23 @@ sbar(ax, xy); save(fig, 'kr_j_tissue_nodule_te')
 Oz = np.load(NT / 'nodules_refit_ownTumEpi.npz', allow_pickle=True); Om = pd.read_csv(NT / 'nodules_refit_ownTumEpi.csv')
 tro = Om.treated.to_numpy(); x = Oz['TE'][tro][:, list(Oz['types']).index('Tumor_epithelial_Itgb6')]; y = Om.resp_rate.to_numpy()[tro]; so = Om.section.to_numpy()[tro]
 B = pd.read_csv(NT / 'te_vs_biology_refit_ownTumEpi.csv'); b = B[(B.te == 'TE Tumor_epithelial_Itgb6') & (B.biology == 'responder rate')].iloc[0]
-SC = dict(zip(sorted(np.unique(so)), [ps.REGION['CC/ACO'], ps.REGION['CTX_L2/3'], ps.REGION['CTX_L4/5/6'], ps.REGION['CTX_L1/MEN']]))
-fig, ax = plt.subplots(figsize=(48 * MM, 40 * MM))
+SC = {'JB_M0': '#8A7545', 'JB_M1': '#71544E', 'JB_M2': '#67B064', 'JB_M3': '#304296'}   # section colours as arranged in the paper figure
+from scipy.stats import pearsonr, t as tdist
+fig, ax = plt.subplots(figsize=(52 * MM, 44 * MM))
 for u in np.unique(so):
-    m = so == u; ax.scatter(x[m], y[m], s=12, c=SC[u], edgecolors=ps.INK, lw=0.3, label=f'{u} (n={m.sum()})')
-ax.set_xlabel('Δ Itgb6+ neighbour share (TE from s)'); ax.set_ylabel('nodule responder rate')
-ax.set_title(f'tumour-epithelial nodules\nwithin-section ρ median {b["median"]:+.2f}, partial {b["partial"]:+.2f}', pad=2)
-ax.legend(fontsize=5.6, loc='upper right', handletextpad=0.1, borderaxespad=0, labelspacing=0.2); ps.panel_label(ax, 'k', x=-0.32); save(fig, 'kr_k_te_vs_response')
+    m = so == u; xs_, ys_ = x[m], y[m]; n_ = m.sum()
+    if n_ >= 3:   # OLS line with 95% CI band of the fitted mean
+        bb = np.polyfit(xs_, ys_, 1); xx = np.linspace(xs_.min(), xs_.max(), 50); yh = np.polyval(bb, xx)
+        res_ = ys_ - np.polyval(bb, xs_); se = np.sqrt((res_ ** 2).sum() / (n_ - 2)); sxx = ((xs_ - xs_.mean()) ** 2).sum()
+        hw = tdist.ppf(0.975, n_ - 2) * se * np.sqrt(1 / n_ + (xx - xs_.mean()) ** 2 / sxx)
+        ax.fill_between(xx, yh - hw, yh + hw, color=SC[u], alpha=0.15, lw=0); ax.plot(xx, yh, color=SC[u], lw=0.9)
+        r_ = pearsonr(xs_, ys_); lab = f'{u} (n={n_}): r = {r_.statistic:+.2f}'
+    else:
+        lab = f'{u} (n={n_}): no fit'
+    ax.scatter(xs_, ys_, s=12, c=SC[u], edgecolors=ps.INK, lw=0.3, label=lab, zorder=3)
+ax.set_xlabel('Δ Itgb6+ neighbour share (TE from s)'); ax.set_ylabel('nodule responder rate', labelpad=2)
+ax.set_title(f'tumour-epithelial nodules\nwithin-section partial ρ {b["partial"]:+.2f} (size, density)', pad=2)
+ax.legend(fontsize=5.6, loc='upper left', bbox_to_anchor=(1.02, 1.0), handletextpad=0.1, borderaxespad=0, labelspacing=0.3); ps.panel_label(ax, 'k', x=-0.32); save(fig, 'kr_k_te_vs_response')
 # l baseline predicts TE? (type-matched, leave-section-out ridge, from run_refit_own.out)
 import re
 _log = open(NT / 'run_refit_own.out').read()
@@ -255,10 +266,10 @@ ax.set_yticks(yy); ax.set_yticklabels(lab_, fontsize=5.6); ax.axhline(6.5, color
 ax.set_xlabel('LIANA+ magnitude (−log10 rank)'); ax.legend(fontsize=5.6, loc='upper center', bbox_to_anchor=(0.5, -0.17), ncol=2, borderaxespad=0)
 ax.set_title('tumour ↔ myeloid / AT1 ligand–receptor\n(top: higher in high niche; bottom: in low)', pad=2); ps.panel_label(ax, 't', x=-1.25); save(fig, 'kr_t_liana')
 # u, v example nodules
-for L, k, ttl in [('u', 'hi', 'high z-PC2 nodule (worse)'), ('v', 'lo', 'low z-PC2 nodule (better)')]:
+for F, L, k, ttl in [('u', LET_HI, 'hi', 'high z-PC2 nodule (worse)'), ('v', LET_LO, 'lo', 'low z-PC2 nodule (better)')]:
     X_ = Dx[f'{k}_xy']; g_ = Dx[f'{k}_g']
     fig, ax = plt.subplots(figsize=(40 * MM, 40 * MM)); ax.set_aspect('equal'); ax.axis('off')
-    ax.set_title(f'{ttl}\nz-PC2 {float(Dx[k + "_score"]):+.2f} · box {L} in a, p', pad=2, color=HL['high' if k == 'hi' else 'low'], fontweight='bold'); ps.panel_label(ax, L, x=-0.04, y=1.03)
+    ax.set_title(f'{ttl}\nz-PC2 {float(Dx[k + "_score"]):+.2f} · FoV {L} in a', pad=2, color=HL['high' if k == 'hi' else 'low'], fontweight='bold'); ps.panel_label(ax, L, x=-0.04, y=1.03)
     for gname, c in NG.items():
         mm = g_ == gname
         if mm.any(): ax.scatter(*X_[mm].T, s=6 if gname != 'Tumour' else 5, c=c, lw=0.15, edgecolors=ps.INK if gname != 'Tumour' else 'none', zorder=2 if gname == 'Tumour' else 3)
@@ -266,21 +277,7 @@ for L, k, ttl in [('u', 'hi', 'high z-PC2 nodule (worse)'), ('v', 'lo', 'low z-P
     if k == 'lo':
         present = [gname for gname in NG if gname in set(Dx['hi_g']) | set(Dx['lo_g'])]
         leg(ax, [(gname, NG[gname]) for gname in present])
-    save(fig, f'kr_{L}_example_{k}')
+    save(fig, f'kr_{F}_example_{k}')
 
 bad = [n for n in made if not ps.check_fonts(OUT / f'{n}.svg')[0]]; print('panels', len(made), '| fonts below minimum:', bad)
-rows = [['kr_a_tissue_tumour', 'kr_b_tissue_mpas', 'kr_c_composition', 'kr_d_subtype_response'],
-        ['kr_e_umap_z_type', 'kr_f_umap_s_type', 'kr_g_umap_z_mpas', 'kr_h_umap_s_mpas'],
-        ['kr_i_te_axis', 'kr_j_tissue_nodule_te', 'kr_k_te_vs_response', 'kr_l_baseline_predicts_te'],
-        ['kr_m_zpc2_genes', 'kr_n_zpc2_neighbours', 'kr_o_zpc2_heldout', 'kr_p_tissue_zpc2', 'kr_q_zpc2_control'],
-        ['kr_r_niche_composition', 'kr_s_nhood_enrichment', 'kr_t_liana'],
-        ['kr_u_example_hi', 'kr_v_example_lo']]
-ims = [[Image.open(OUT / f'{n}.png').convert('RGB') for n in r] for r in rows]; sc = 0.35
-ims = [[im.resize((int(im.width * sc), int(im.height * sc)), Image.LANCZOS) for im in r] for r in ims]
-W = max(sum(im.width for im in r) + 30 * (len(r) - 1) for r in ims); Hh = sum(max(im.height for im in r) for r in ims) + 30 * (len(ims) - 1)
-page = Image.new('RGB', (W + 40, Hh + 40), 'white'); yy = 20
-for r in ims:
-    xx = 20
-    for im in r: page.paste(im, (xx, yy)); xx += im.width + 30
-    yy += max(im.height for im in r) + 30
-page.save(OUT / 'KRAS_inhibitor_full.png'); print('full page', page.size)
+# the page is assembled by figures_paper/compose_svg_pages.py fig6 (panel letters and rows: paper_panels.py)

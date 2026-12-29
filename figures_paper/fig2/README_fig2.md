@@ -1,4 +1,7 @@
-# Figure 2 — benchmark on the paired mouse-brain simulation
+# Fig. 1c–g — benchmark on the paired mouse-brain simulation
+
+This folder keeps its earlier name (`fig2/`). In the paper the panels are Fig. 1c (ground truth), d (maps), e, f, g:
+the letters below are the file-name letters, and `fig2_composite.svg` carries the paper letters c–g.
 
 **Claim.** Haruka recovers background anatomy and condition-specific salient domains
 together; methods that model only one of the two fail on the other.

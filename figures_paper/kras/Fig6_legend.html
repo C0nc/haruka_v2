@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fig. 6 legend</title>
+<style>
+  @page { size: A4; margin: 20mm 20mm 20mm 20mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.45; color: #2E2B28; }
+  h1 { font-size: 11pt; margin: 0 0 8pt 0; }
+  p { margin: 0 0 6pt 0; text-align: justify; }
+  b.l { font-weight: 700; }
+  .ph { color: #C0392B; }
+  .def { margin-top: 8pt; }
+</style>
+</head>
+<body>
+
+<h1>Fig. 6 | Haruka's salient space captures the response of lung tumour nodules to KRAS inhibition, and a background axis relates this response to nodule location.</h1>
+
+<p><b class="l">Data and model.</b> Xenium sections of mouse lung carrying KRAS-mutant tumours (5,006-gene panel; 920,681 cells, 34 annotated cell types): 3 control sections (JB_C0&ndash;C2; 396,855 cells) and 4 sections from mice treated with a KRAS inhibitor (KRASi; JB_M0&ndash;M3; 523,826 cells) <span class="ph">[mouse model, drug, dose and treatment duration; data reference]</span>. Haruka was fitted with the control sections as the reference arm and the KRASi sections as the condition arm. Each cell receives a 32-dimensional background embedding z, shared by both arms, and a 32-dimensional salient embedding s, used only in the condition arm. A decoder D predicts each cell's composition of its 20 nearest neighbours over the 34 cell types. D([z,0]) is the predicted neighbourhood without treatment, and D([z,s]) the neighbourhood with the treatment state. The treatment effect (TE) of a cell is D([z,s]) &minus; D([z,0]).</p>
+
+<p class="def"><b class="l">Definitions used in several panels.</b> MAPK activity is the MAPK Pathway Activity Score (MPAS), computed per tumour cell with scanpy <i>score_genes</i> on library-size-normalised, log-transformed counts of <i>Dusp4</i>, <i>Dusp6</i>, <i>Spry2</i>, <i>Spry4</i>, <i>Etv4</i>, <i>Etv5</i>, <i>Ccnd1</i> and <i>Epha2</i>. Haruka does not use MPAS. A treated tumour cell is a responder when its MPAS is below the 25th percentile of untreated tumour cells of the same subtype, so the responder rate of untreated cells is 0.25 by construction. A nodule is a connected group of at least 50 tumour cells (tumour epithelial, tumour Itgb6+ and tumour EMT) in which cells less than 25 &micro;m apart are linked, giving 132 treated nodules (JB_M0, 46; JB_M1, 31; JB_M2, 36; JB_M3, 19) and 124 control nodules. The TE of a nodule is the mean TE of its tumour cells.</p>
+
+<p><b class="l">A</b>, Treated section JB_M0 (146,579 cells), with tumour cells coloured by subtype and all other cells in grey. Boxes O and P mark the fields of view shown in <b>O</b> and <b>P</b>. Scale bar, 1,000 &micro;m.</p>
+
+<p><b class="l">B</b>, The same section with tumour cells coloured by MPAS. Colours are clipped at the 5th and 95th percentiles; low MPAS indicates suppressed MAPK signalling. Scale bar, 1,000 &micro;m.</p>
+
+<p><b class="l">C&ndash;F</b>, UMAP embeddings of z (<b>C</b>, <b>D</b>) and s (<b>E</b>, <b>F</b>) for 75,274 cells from the four treated sections (up to 2,500 randomly sampled cells per cell type; standardised embeddings; 15 neighbours, minimum distance 0.3). In <b>C</b> and <b>E</b>, cells are coloured by cell group (34 cell types merged into 8 groups). In <b>D</b> and <b>F</b>, tumour cells are coloured by MPAS (clipped at the 5th and 95th percentiles) and other cells are grey.</p>
+
+<p><b class="l">G</b>, Tumour burden (tumour cells as a fraction of all cells; left) and the share of tumour cells that are Itgb6+ (right) in control (n = 3) and KRASi (n = 4) sections. Dots, sections; lines, means.</p>
+
+<p><b class="l">H</b>, Responder rate of each tumour subtype in the four treated sections. Dots, sections; lines, means. The dotted line at 0.25 is the rate expected without response.</p>
+
+<p><b class="l">I</b>, Principal component analysis of nodule TE vectors (34 neighbour types; 132 treated nodules; each section centred to its mean). The first component (PC1) explains 94% of the variance. Bars show the four most positive and four most negative PC1 loadings, with the sign set so that tumour Itgb6+ is positive.</p>
+
+<p><b class="l">J</b>, The 46 nodules of JB_M0 coloured by the tumour Itgb6+ component of their TE (the predicted change in the share of Itgb6+ tumour neighbours). Colours are limited to the 95th percentile of absolute values. Scale bar, 1,000 &micro;m.</p>
+
+<p><b class="l">K</b>, Itgb6+ TE against responder rate for the 28 tumour-epithelial nodules. For each nodule, both values are computed from its tumour-epithelial cells only, and nodules with fewer than 30 such cells are excluded, so that the responder rate is not affected by the share of non-responding Itgb6+ cells. Colours, sections. Lines, least-squares fits per section with 95% confidence bands of the fitted mean. Pearson correlations: JB_M1 (n = 11), r = &minus;0.50, <i>P</i> = 0.12; JB_M2 (n = 4), r = &minus;0.96, <i>P</i> = 0.044; JB_M3 (n = 11), r = &minus;0.62, <i>P</i> = 0.042 (two-sided). JB_M0 has two nodules and was not fitted. The title reports the partial Spearman correlation (&minus;0.49) computed on ranks within sections after regressing out log nodule size and tumour density (the tumour share of each cell's 20 nearest neighbours).</p>
+
+<p><b class="l">L</b>, Treated nodules on the first two principal components of nodule background state (PCA with five components of the mean z of each nodule's tumour cells, each section centred to its mean; z-PC2 explains 8% of the variance and is oriented so that positive values go with larger s-specific TE). Colour, s-specific Itgb6+ TE: the real TE minus the mean TE decoded from three models trained with s shuffled across cells, which removes the part of the TE that comes from the decoder's response to z alone (colours limited to the 95th percentile of absolute values). Circles, nodules in which more than half of the tumour cells are Itgb6+ (n = 106); triangles, other tumour nodules (n = 26). z-PC1 follows nodule subtype (Spearman correlation with the Itgb6+ share, 0.71). Within Itgb6+-dominant nodules, the s-specific TE increases along z-PC2 (Spearman correlation 0.44).</p>
+
+<p><b class="l">M</b>, Spearman correlation across the 132 treated nodules between z-PC2 and the predicted untreated neighbour share D([z,0]) of each cell type. The six most positive and four most negative cell types are shown.</p>
+
+<p><b class="l">N</b>, Neighbourhood enrichment between tumour cells and each cell group around nodules at the two ends of z-PC2. Within each treated section, nodules were split into tertiles of z-PC2 (high, n = 46; middle, n = 40; low, n = 46). The niche of a nodule is its tumour cells plus all cells within 50 &micro;m. squidpy <i>nhood_enrichment</i> (spatial graph of 10 nearest neighbours; 1,000 permutations) was run per section on high-niche and low-niche cells separately, and z-scores were averaged over sections. Only the tumour row is shown; cell groups are ordered by the high minus low difference.</p>
+
+<p><b class="l">O</b>, <b class="l">P</b>, The nodules with the highest (z-PC2 +1.76; <b>O</b>) and lowest (z-PC2 &minus;1.34; <b>P</b>) z-PC2 in JB_M0, showing all cells in each field of view coloured by cell group. Scale bars, 50 &micro;m.</p>
+
+<p><b class="l">Q</b>, Ligand&ndash;receptor interactions between tumour cells and monocytes, macrophages, AT1 cells and ciliated cells, inferred with LIANA+ <i>rank_aggregate</i> (resource &lsquo;mouseconsensus&rsquo;; minimum expression proportion 0.1) separately on high-niche and low-niche cells (up to 40,000 cells per niche, sampled within sections). Interactions with a magnitude rank below 0.05 in either niche were ordered by log<sub>10</sub>(rank<sub>low</sub>/rank<sub>high</sub>). The nine interactions most specific to the high niche (above the dotted line) and the seven most specific to the low niche (below) are shown. x axis, &minus;log<sub>10</sub> magnitude rank (ranks clipped at 10<sup>&minus;4</sup>). This panel is descriptive; the difference between niches was not tested.</p>
+
+<p><b class="l">Software.</b> scanpy 1.11.5, squidpy 1.6.5, LIANA+ 1.6.1, umap-learn 0.5.9, scikit-learn 1.7.2 and SciPy 1.16.3 <span class="ph">[citations]</span>.</p>
+
+</body>
+</html>

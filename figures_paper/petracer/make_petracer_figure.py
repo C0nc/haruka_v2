@@ -127,7 +127,7 @@ for tname in top:
         fig, ax = tissue(L, t_, col)
         ax.scatter(xy[~cm, 0], xy[~cm, 1], s=0.06, color='#DCD8D3', lw=0, rasterized=True)
         im = ax.scatter(xy[cm, 0], xy[cm, 1], s=0.15, c=v[cm], cmap=SEQ, vmin=0, vmax=vmax, lw=0, rasterized=True)
-        cb = fig.colorbar(im, ax=ax, orientation='horizontal', fraction=0.04, pad=0.02); cb.set_label('neighbour fraction', fontsize=6); cb.ax.tick_params(labelsize=6, length=2)
+        cb = fig.colorbar(im, ax=ax, orientation='horizontal', fraction=0.04, pad=0.12); cb.set_label('neighbour fraction', fontsize=6); cb.ax.tick_params(labelsize=6, length=2)
         ps.save(fig, OUT / f'pt_{L}_niche_{tname.replace(" ", "_").replace("/", "_")}'); plt.close(fig)
 
 # main results
@@ -140,8 +140,9 @@ for ax, (_, r), nm in zip(axes, R.iterrows(), names):
     ax.bar([0, 1, 2], vals, 0.7, color=[ps.LATENT['z'], ps.LATENT['s'], ps.NEUTRAL['mid']])
     ax.axhline(float(r.chance), color=ps.INK, lw=0.6, ls='--'); ax.set_xticks([0, 1, 2]); ax.set_xticklabels(['z', 's', 'scVI'])
     ax.set_title(nm, fontsize=6.5); lo = min(0, min(vals) - 0.02)
-    ax.set_ylim(lo if float(r.chance) != 0.5 else 0.4, max(vals) * 1.15 + 0.01)
-    for x, v in enumerate(vals): ax.text(x, v + 0.005, f'{v:.2f}', ha='center', va='bottom', fontsize=5.8)
+    ax.set_ylim((lo if float(r.chance) != 0.5 else 0.4) - (0.15 * abs(min(vals)) if min(vals) < 0 else 0), max(vals) * 1.15 + 0.01)
+    off = 0.02 * (max(vals) - min(0, min(vals)))
+    for x, v in enumerate(vals): ax.text(x, v + off if v >= 0 else v - off, f'{v:.2f}', ha='center', va='bottom' if v >= 0 else 'top', fontsize=5.8)
 axes[0].set_ylabel('held-out score (spatial blocks)'); ps.panel_label(axes[0], 'o', x=-0.6)
 fig.tight_layout(); ps.save(fig, OUT / 'pt_o_results'); plt.close(fig)
 print('fonts:', [f.name for f in OUT.glob('pt_*.svg') if not ps.check_fonts(f)[0]])

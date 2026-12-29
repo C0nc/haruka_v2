@@ -71,13 +71,27 @@ def setup() -> None:
 
 
 def panel_label(ax, letter: str, x: float = -0.2, y: float = 1.04) -> None:
+    """Bold panel letter. save() replaces it with the panel's letter in the paper (paper_panels.py)."""
     ax.text(x, y, letter, transform=ax.transAxes, fontsize=PANEL_LABEL_PT,
-            fontweight='bold', ha='left', va='bottom', color=INK)
+            fontweight='bold', ha='left', va='bottom', color=INK, gid='panel_label')
+
+
+def _paper_letters(fig, stem: str) -> None:
+    """Give the panel letters of `fig` the letters this file has in the paper figure ('' if it is not in one)."""
+    import sys
+    from matplotlib.text import Text
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path: sys.path.insert(0, here)
+    from paper_panels import letters
+    labels = [t for t in fig.findobj(Text) if t.get_gid() == 'panel_label']
+    new = letters(stem)
+    for i, t in enumerate(labels): t.set_text(new[i] if i < len(new) else '')
 
 
 def save(fig, path_no_ext: str | Path, png: bool = True) -> list[str]:
     """SVG (primary, editable text) + PDF; PNG preview optional."""
     p = Path(path_no_ext); p.parent.mkdir(parents=True, exist_ok=True)
+    _paper_letters(fig, p.name)
     out = []
     for ext in ('svg', 'pdf') + (('png',) if png else ()):
         f = f'{p}.{ext}'; fig.savefig(f, bbox_inches='tight', pad_inches=0.01); out.append(f)
@@ -96,3 +110,12 @@ def font_sizes(svg_path: str | Path) -> list[float]:
 def check_fonts(svg_path: str | Path, minimum: float = MIN_FONT_PT) -> tuple[bool, list[float]]:
     sizes = font_sizes(svg_path)
     return (bool(sizes) and min(sizes) >= minimum), sizes
+
+
+def paper_letter(stem: str) -> str:
+    """Letter of a panel file in the paper figure (paper_panels.py), for cross-references drawn inside other panels."""
+    import sys
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path: sys.path.insert(0, here)
+    from paper_panels import letters
+    return letters(stem)

@@ -55,10 +55,11 @@ for t in TYPES:
     ok = detect(m)
     rho_r = pd.Series([spearmanr(r, F[m][:, j]).statistic for j in np.where(ok)[0]], index=names[ok]).sort_values()
     rho_z = pd.Series([spearmanr(az, F[m][:, j]).statistic for j in np.where(ok)[0]], index=names[ok])
+    rho_s = pd.Series([spearmanr(as_, F[m][:, j]).statistic for j in np.where(ok)[0]], index=names[ok])
     uniq = 1 - np.corrcoef(az, as_)[0, 1] ** 2
     print(f'{D} {t:15s} n={m.sum():6d}  corr(s-axis, z-axis)={np.corrcoef(az, as_)[0,1]:.2f}  unique share of s axis {uniq:.2f}  '
           f'rho(residual, distance)={spearmanr(r, dist[m]).statistic:+.3f}')
     print('   s-beyond-z, higher NEAR plaque: ' + ', '.join(f'{n} {v:+.2f} (z-axis {rho_z[n]:+.2f})' for n, v in rho_r[:8].items()))
     print('   s-beyond-z, higher FAR:         ' + ', '.join(f'{n} {v:+.2f}' for n, v in rho_r[::-1][:5].items()))
-    for n, v in rho_r.items(): rows.append(dict(dataset=D, cell_type=t, feature=n, rho_s_beyond_z=v, rho_z_axis=rho_z[n]))
+    for n, v in rho_r.items(): rows.append(dict(dataset=D, cell_type=t, feature=n, rho_s_beyond_z=v, rho_z_axis=rho_z[n], rho_s_axis=rho_s[n]))
 pd.DataFrame(rows).to_csv(f's_beyond_z_{D}.csv', index=False)

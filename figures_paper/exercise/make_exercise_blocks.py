@@ -51,7 +51,7 @@ def legend(ax, cols, ncol=3):
     hs = [plt.Line2D([], [], marker='o', ls='', ms=3, color=v, label=k) for k, v in cols.items()]
     ax.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.5, -0.12), ncol=ncol, handletextpad=0.1, columnspacing=0.6, fontsize=5.8)
 def cbar(fig, ax, im, label):
-    cb = fig.colorbar(im, ax=ax, orientation='horizontal', fraction=0.05, pad=0.03); cb.set_label(label, fontsize=6)
+    cb = fig.colorbar(im, ax=ax, orientation='horizontal', fraction=0.05, pad=0.16); cb.set_label(label, fontsize=6)
     cb.ax.tick_params(labelsize=6, length=2); cb.outline.set_linewidth(0.4)
 def emb(X, seed=0):
     return umap.UMAP(n_neighbors=15, min_dist=0.3, random_state=seed).fit_transform(X)

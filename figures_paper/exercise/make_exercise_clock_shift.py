@@ -90,14 +90,14 @@ def heat(col, title, fname, letter):
         for i, j in zip(*np.where(P < 0.05)): ax.text(j, i, '*', ha='center', va='center', fontsize=7, color=ps.INK)
     cb = fig.colorbar(im, ax=ax, fraction=0.05, pad=0.03); cb.ax.tick_params(labelsize=6, length=2)
     cb.set_label('exercise − control\nclock age (months)', fontsize=6); cb.outline.set_visible(False)
-    ax.set_title(title, fontsize=6.5); ps.panel_label(ax, letter, x=-0.62)
+    ax.set_title(title, fontsize=6.5, fontweight='bold', color=ps.LATENT.get(col, ps.INK)); ps.panel_label(ax, letter, x=-0.62)
     ps.save(fig, OUT / fname); plt.close(fig)
 
 heat('observed', 'Observed clock shift', 'ex_a_observed', 'a')
 heat('z', 'Held-out prediction from z', 'ex_b_from_z', 'b')
 heat('s', 'Held-out prediction from s', 'ex_c_from_s', 'c')
 
-fig, axes = plt.subplots(1, 2, figsize=(84 * ps.MM, 40 * ps.MM), sharey=False)
+fig, axes = plt.subplots(1, 2, figsize=(96 * ps.MM, 46 * ps.MM), sharey=False)
 for ax, k in zip(axes, ['z', 's']):
     r = pearsonr(T.observed, T[k])[0]; agree = np.mean(np.sign(T[k]) == np.sign(T.observed))
     ax.axhline(0, color=ps.NEUTRAL['mid'], lw=0.5, zorder=0); ax.axvline(0, color=ps.NEUTRAL['mid'], lw=0.5, zorder=0)
@@ -105,7 +105,7 @@ for ax, k in zip(axes, ['z', 's']):
     ax.scatter(T.observed[~sig], T[k][~sig], s=6, color=ps.LATENT[k], alpha=0.55, lw=0)
     ax.scatter(T.observed[sig], T[k][sig], s=12, facecolor=ps.LATENT[k], edgecolor=ps.INK, lw=0.5)
     ax.set_xlabel('observed shift (months)'); ax.set_ylabel(f'predicted from {k} (months)')
-    ax.text(0.03, 0.97, f'r = {r:+.2f}\nsign agree {agree:.0%}', transform=ax.transAxes, va='top', fontsize=6)
+    ax.set_title(f'r = {r:+.2f} sign agree {agree:.0%}', fontsize=6.5, fontweight='bold', color=ps.LATENT[k])
 ps.panel_label(axes[0], 'd', x=-0.35); fig.tight_layout(); ps.save(fig, OUT / 'ex_d_pred_vs_obs'); plt.close(fig)
 
 vas = T.cell_type.isin(['Endothelial', 'Pericyte', 'VLMC', 'VSMC'])
